@@ -17,7 +17,7 @@ const AuthManager = require('./auth');
 
 // Initialize app
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 8080;
 
 // Middleware
 app.use(cors());
@@ -452,8 +452,8 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../frontend/index.html'));
 });
 
-// Start server
-app.listen(PORT, () => {
+// Start server - bind to 0.0.0.0 to allow external access
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`
 🔥 BLAZE CAMPAIGN GENERATOR
 ==========================
@@ -467,6 +467,7 @@ Endpoints:
   POST /api/shopify/publish-copy - Publish to Shopify
   
 Frontend: http://localhost:${PORT}
+External: http://72.62.213.119:${PORT}
     `);
 });
 
