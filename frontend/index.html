@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 Blaze Campaign Generator</title>
+    <script src="api-connector.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+        .header h1 { font-size: 3rem; margin-bottom: 10px; }
+        .header p { font-size: 1.2rem; opacity: 0.9; }
+        
+        /* Loading Overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-spinner {
+            width: 80px; height: 80px;
+            border: 5px solid rgba(255,255,255,0.2);
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 1.2rem;
+        }
+        .loading-subtext {
+            color: rgba(255,255,255,0.7);
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        
+        /* Error Toast */
+        .error-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #dc3545;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 10000;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        .error-toast.active { display: block; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Main Card */
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        /* Progress Steps */
+        .progress-bar {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .step {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .step.active {
+            background: #667eea;
+            color: white;
+        }
+        .step.completed {
+            background: #28a745;
+            color: white;
+        }
+        .step-number {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            font-weight: bold;
+        }
+        
+        /* Form Sections */
+        .form-section {
+            padding: 40px;
+            display: none;
+        }
+        .form-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-group {
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #495057;
+            font-size: 1.1rem;
+        }
+        .label-hint {
+            font-weight: normal;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-left: 8px;
+        }
+        input, select {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .input-error {
+            border-color: #dc3545 !important;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            display: none;
+        }
+        .error-message.visible { display: block; }
+        
+        /* Image Grid */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .image-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .image-item:hover { transform: scale(1.05); }
+        .image-item.selected { border-color: #667eea; }
+        .image-item img {
+            width: 100%; height: 150px; object-fit: cover;
+        }
+        .image-item .check {
+            position: absolute;
+            top: 10px; right: 10px;
+            width: 24px; height: 24px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .image-item.selected .check { opacity: 1; }
+        
+        /* Buttons */
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #dee2e6;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #e9ecef;
+        }
+        .btn-large { padding: 20px 60px; font-size: 1.3rem; }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        /* Results */
+        .results-container { display: none; }
+        .results-container.active { display: block; }
+        .campaign-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .campaign-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f8f9fa;
+        }
+        .campaign-title { font-size: 1.5rem; font-weight: 700; color: #495057; }
+        .campaign-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .copy-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .copy-section h4 { margin-bottom: 10px; color: #495057; }
+        .copy-text {
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #212529;
+            white-space: pre-wrap;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px; right: 10px;
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .copy-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+        
+        /* Export Buttons */
+        .export-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+        .btn-export {
+            padding: 12px 25px;
+            font-size: 0.95rem;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .tab.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab:hover { color: #667eea; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .step { padding: 15px 10px; font-size: 0.9rem; }
+            .form-section { padding: 20px; }
+            .button-group { flex-direction: column; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">AI is generating your campaign...</div>
+        <div class="loading-subtext" id="loadingSubtext">This may take 30-60 seconds</div>
+    </div>
+    
+    <!-- Error Toast -->
+    <div class="error-toast" id="errorToast">
+        <strong>Error:</strong> <span id="errorMessage"></span>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🔥 Blaze Campaign Generator</h1>
+            <p>AI-powered campaigns for Email, Facebook, Google & Website</p>
+        </div>
+
+        <div class="main-card">
+            <div class="progress-bar">
+                <div class="step active" data-step="1"><span class="step-number">1</span><span>URL</span></div>
+                <div class="step" data-step="2"><span class="step-number">2</span><span>Images</span></div>
+                <div class="step" data-step="3"><span class="step-number">3</span><span>Settings</span></div>
+                <div class="step" data-step="4"><span class="step-number">4</span><span>Results</span></div>
+            </div>
+
+            <!-- Step 1: URL -->
+            <div class="form-section active" id="step1">
+                <div class="form-group">
+                    <label>Product or Store URL<span class="label-hint">Paste any Shopify, WooCommerce, or product URL</span></label>
+                    <input type="url" id="productUrl" placeholder="https://yourstore.com/products/necklace" />
+                    <div class="error-message" id="urlError">Please enter a valid URL</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Target Month / Season<span class="label-hint">Optional - helps with seasonal ideas</span></label>
+                    <select id="targetMonth">
+                        <option value="">Select month (optional)</option>
+                        <option value="january">January - New Year</option>
+                        <option value="february">February - Valentine's</option>
+                        <option value="march">March - Spring</option>
+                        <option value="april">April - Easter</option>
+                        <option value="may">May - Mother's Day</option>
+                        <option value="june">June - Summer</option>
+                        <option value="july">July - Mid-year</option>
+                        <option value="august">August - Back to School</option>
+                        <option value="september">September - Fall</option>
+                        <option value="october">October - Halloween</option>
+                        <option value="november">November - Black Friday</option>
+                        <option value="december">December - Christmas</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="scrapeURL()" id="scrapeBtn">Continue →</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Images -->
+            <div class="form-section" id="step2">
+                <div class="form-group">
+                    <label>Product Images<span class="label-hint">Auto-scraped from URL. Select which to use.</span></label>
+                    <div class="image-grid" id="imageGrid">
+                        <p style="color: #6c757d; text-align: center; padding: 40px;">Images will load here after scraping...</p>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+                    <button class="btn btn-primary" onclick="nextStep()">Continue →</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Settings -->
+            <div class="form-section" id="step3">
+                <div class="form-group">
+                    <label>Campaign Versions</label>
+                    <select id="numVersions">
+                        <option value="3">3 versions (A/B/C)</option>
+                        <option value="5" selected>5 versions (recommended)</option>
+                        <option value="10">10 versions (maximum)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Omnisend Brand (Optional)<span class="label-hint">For direct publishing</span></label>
+                    <select id="brandSelect">
+                        <option value="">No auto-publish (copy/paste only)</option>
+                        <option value="brand1">Brand 1</option>
+                        <option value="brand2">Brand 2</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+                    <button class="btn btn-primary btn-large" onclick="generateCampaign()" id="generateBtn">🚀 Generate Campaign</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-container" id="results">
+            <!-- Export Buttons -->
+            <div class="export-group">
+                <button class="btn btn-secondary btn-export" onclick="exportCSV()">📄 Export CSV</button>
+                <button class="btn btn-secondary btn-export" onclick="exportPDF()">📑 Export PDF</button>
+                <button class="btn btn-secondary btn-export" onclick="exportJSON()">💾 Export JSON</button>
+                <button class="btn btn-primary btn-export" onclick="publishToOmnisend()">📧 Publish to Omnisend</button>
+            </div>
+            
+            <!-- Campaign content will be loaded here -->
+            <div id="campaignContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let scrapedData = null;
+        let generatedCampaign = null;
+
+        function showLoading(text, subtext) {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingSubtext').textContent = subtext;
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorToast').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('errorToast').classList.remove('active');
+            }, 5000);
+        }
+
+        function nextStep() {
+            document.querySelector(`#step${currentStep}`).classList.remove('active');
+            document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+            document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('completed');
+            currentStep++;
+            document.querySelector(`#step${currentStep}`).classList.add('active');
+            document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                document.querySelector(`#step${currentStep}`).classList.remove('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+                currentStep--;
+                document.querySelector(`#step${currentStep}`).classList.add('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('completed');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+            }
+        }
+
+        async function scrapeURL() {
+            const url = document.getElementById('productUrl').value;
+            const urlError = document.getElementById('urlError');
+            
+            if (!url || !url.startsWith('http')) {
+                urlError.classList.add('visible');
+                document.getElementById('productUrl').classList.add('input-error');
+                return;
+            }
+            
+            urlError.classList.remove('visible');
+            document.getElementById('productUrl').classList.remove('input-error');
+            
+            showLoading('Scraping product data...', 'Extracting images and details');
+            
+            try {
+                const result = await api.scrapeURL(url);
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Failed to scrape URL');
+                }
+                
+                scrapedData = result.data;
+                
+                // Load images
+                const imageGrid = document.getElementById('imageGrid');
+                if (scrapedData.images && scrapedData.images.length > 0) {
+                    imageGrid.innerHTML = scrapedData.images.map((img, i) => `
+                        <div class="image-item ${i === 0 ? 'selected' : ''}" onclick="toggleImage(this)">
+                            <img src="${img}" alt="Product ${i+1}">
+                            <div class="check">✓</div>
+                        </div>
+                    `).join('');
+                } else {
+                    imageGrid.innerHTML = '<p style="color: #6c757d; text-align: center;">No images found. You can still generate campaigns without images.</p>';
+                }
+                
+                hideLoading();
+                nextStep();
+                
+            } catch (error) {
+                hideLoading();
+                showError(error.message || 'Failed to scrape URL. Please try again.');
+            }
+        }
+
+        function toggleImage(element) {
+            element.classList.toggle('selected');
+        }
+
+        async function generateCampaign() {
+            if (!scrapedData) {
+                showError('No product data available. Please go back and scrape a URL.');
+                return;
+            }
+            
+            const numVersions = document.getElementById('numVersions').value;
+            const targetMonth = document.getElementById('targetMonth').value;
+            
+            showLoading('AI is generating your campaign...', 'This may take 30-60 seconds');
+            
+            try {
+                const result = await api.generateCampaign(scrapedData, {
+                    urlType: 'product',
+                    targetMonth,
+                    numVersions
+                });
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Failed to generate campaign');
+                }
+                
+                generatedCampaign = result.campaign;
+                
+                hideLoading();
+                document.querySelector('.main-card').style.display = 'none';
+                document.getElementById('results').classList.add('active');
+                
+                renderResults();
+                
+            } catch (error) {
+                hideLoading();
+                showError(error.message || 'Failed to generate campaign. Please try again.');
+            }
+        }
+
+        function renderResults() {
+            if (!generatedCampaign) return;
+            
+            const content = document.getElementById('campaignContent');
+            
+            // Render email campaigns
+            let html = `
+                <div class="campaign-card">
+                    <div class="campaign-header">
+                        <h3 class="campaign-title">📧 Email Campaign</h3>
+                        <span class="campaign-badge">${generatedCampaign.email.length} Versions</span>
+                    </div>
+                    <div class="tabs">
+                        ${generatedCampaign.email.map((v, i) => `
+                            <div class="tab ${i === 0 ? 'active' : ''}" onclick="switchTab(this, 'email${i}')">Version ${v.version}</div>
+                        `).join('')}
+                    </div>
+                    ${generatedCampaign.email.map((v, i) => `
+                        <div id="email${i}" class="tab-content" style="display: ${i === 0 ? 'block' : 'none'}">
+                            <div class="copy-section">
+                                <h4>Subject Line (${v.angle})</h4>
+                                <div class="copy-text">${v.subject}</div>
+                                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+
+        function switchTab(tab, contentId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            document.getElementById(contentId).style.display = 'block';
+        }
+
+        function copyText(btn) {
+            const text = btn.previousElementSibling.textContent;
+            navigator.clipboard.writeText(text);
+            btn.textContent = 'Copied!';
+            setTimeout(() => btn.textContent = 'Copy', 2000);
+        }
+
+        function exportCSV() {
+            if (!generatedCampaign) return;
+            
+            let csv = 'Type,Version,Subject,Body\n';
+            generatedCampaign.email.forEach(e => {
+                csv += `Email,${e.version},"${e.subject.replace(/"/g, '""')}","${e.body.replace(/"/g, '""')}"\n`;
+            });
+            
+            downloadFile(csv, 'campaign.csv', 'text/csv');
+        }
+
+        function exportJSON() {
+            if (!generatedCampaign) return;
+            
+            const json = JSON.stringify(generatedCampaign, null, 2);
+            downloadFile(json, 'campaign.json', 'application/json');
+        }
+
+        function exportPDF() {
+            alert('PDF export coming soon! Use CSV or JSON for now.');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function publishToOmnisend() {
+            const brandId = document.getElementById('brandSelect').value;
+            
+            if (!brandId) {
+                showError('Please select a brand in Step 3 or add an Omnisend API key.');
+                return;
+            }
+            
+            showLoading('Publishing to Omnisend...', 'Creating campaign as draft');
+            
+            try {
+                // Get first email version
+                const email = generatedCampaign.email[0];
+                
+                const result = await api.publishToOmnisend(brandId, {
+                    name: `${scrapedData.title} Campaign`,
+                    subject: email.subject,
+                    preview: email.preview,
+                    htmlContent: `<h1>${email.subject}</h1><p>${email.body}</p>`,
+                    textContent: email.body
+                });
+                
+                hideLoading();
+                
+                if (result.success) {
+                    alert(`✅ Campaign published to Omnisend as DRAFT!\n\nView it in your Omnisend dashboard.`);
+                } else {
+                    throw new Error(result.error);
+                }
+                
+            } catch (error) {
+                hideLoading();
+                showError('Failed to publish: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

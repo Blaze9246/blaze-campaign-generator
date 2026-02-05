@@ -1,0 +1,33 @@
+{
+  "name": "blaze-campaign-generator",
+  "version": "1.0.0",
+  "description": "AI-powered multi-channel campaign generator for Email, Facebook, Google, and Website",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "test": "jest"
+  },
+  "keywords": [
+    "campaign-generator",
+    "facebook-ads",
+    "google-ads",
+    "email-marketing",
+    "ai",
+    "ecommerce"
+  ],
+  "author": "Blaze Ignite",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
